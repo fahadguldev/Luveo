@@ -78,6 +78,26 @@ const EditProduct = () => {
     const handleRemoveSelectedImage = (index) => {
         setSelectedFiles(prev => prev.filter((_, i) => i !== index));
     };
+    const handleMoveImage = (fromIdx, toIdx) => {
+        if (toIdx < 0 || toIdx >= images.length) return;
+        setImages(prev => {
+            const reordered = [...prev];
+            const [moved] = reordered.splice(fromIdx, 1);
+            reordered.splice(toIdx, 0, moved);
+            return reordered;
+        });
+    };
+
+    const handleMoveSelectedFile = (fromIdx, toIdx) => {
+        if (toIdx < 0 || toIdx >= selectedFiles.length) return;
+        setSelectedFiles(prev => {
+            const reordered = [...prev];
+            const [moved] = reordered.splice(fromIdx, 1);
+            reordered.splice(toIdx, 0, moved);
+            return reordered;
+        });
+    };
+
 
     const handleUpdateProduct = async () => {
         setLoading(true);
@@ -228,19 +248,78 @@ const EditProduct = () => {
                         <label className="font-mono uppercase text-[10px] text-stone-500 block">
                             Atelier Photography Gallery
                         </label>
-                        <div className="flex flex-wrap gap-3">
-                            {images.map((image, index) => (
-                                <div key={index} className="relative w-24 h-24 rounded-2xl overflow-hidden border border-stone-200">
-                                    <img src={image} alt="Product" className="w-full h-full object-cover" />
-                                    <button
-                                        type="button"
-                                        onClick={() => handleRemoveImage(index)}
-                                        className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-black text-white text-xs w-5 h-5 rounded-full flex items-center justify-center transition"
+                        <div className="space-y-2 mb-3">
+                            <p className="text-xs text-stone-500 font-medium">
+                                Drag cards or use ◀ ▶ buttons to reorder photos. The 1st image (#1) is the main product display cover.
+                            </p>
+                            <div className="flex flex-wrap gap-3">
+                                {images.map((image, index) => (
+                                    <div
+                                        key={image + index}
+                                        draggable
+                                        onDragStart={(e) => {
+                                            e.dataTransfer.setData("text/plain", index.toString());
+                                        }}
+                                        onDragOver={(e) => e.preventDefault()}
+                                        onDrop={(e) => {
+                                            e.preventDefault();
+                                            const from = parseInt(e.dataTransfer.getData("text/plain"), 10);
+                                            if (!isNaN(from) && from !== index) {
+                                                handleMoveImage(from, index);
+                                            }
+                                        }}
+                                        className="relative w-28 h-28 rounded-2xl overflow-hidden border-2 border-stone-200 hover:border-amber-500 shadow-xs cursor-grab active:cursor-grabbing select-none"
                                     >
-                                        ×
-                                    </button>
-                                </div>
-                            ))}
+                                        <img src={image} alt="Product" className="w-full h-full object-cover pointer-events-none" />
+                                        
+                                        {/* Sequence Badge */}
+                                        <span className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[10px] font-bold shadow-xs ${
+                                            index === 0 ? "bg-amber-600 text-white" : "bg-black/75 text-white"
+                                        }`}>
+                                            #{index + 1} {index === 0 ? "★ Cover" : ""}
+                                        </span>
+
+                                        {/* Controls */}
+                                        <div className="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between gap-1 z-10">
+                                            <div className="flex items-center gap-0.5 bg-black/80 backdrop-blur-xs rounded-md p-0.5">
+                                                {index > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMoveImage(index, index - 1)}
+                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[10px] font-bold cursor-pointer"
+                                                        title="Move Left"
+                                                    >
+                                                        ◀
+                                                    </button>
+                                                ) : (
+                                                    <span className="px-1.5 py-0.5 text-stone-500 text-[10px]">◀</span>
+                                                )}
+                                                {index < images.length - 1 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMoveImage(index, index + 1)}
+                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[10px] font-bold cursor-pointer"
+                                                        title="Move Right"
+                                                    >
+                                                        ▶
+                                                    </button>
+                                                ) : (
+                                                    <span className="px-1.5 py-0.5 text-stone-500 text-[10px]">▶</span>
+                                                )}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveImage(index)}
+                                                className="bg-red-500 hover:bg-red-600 text-white text-xs w-6 h-6 rounded-md flex items-center justify-center font-bold cursor-pointer"
+                                                title="Delete Image"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
                         <div className="pt-2">

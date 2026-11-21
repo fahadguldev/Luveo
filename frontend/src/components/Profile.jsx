@@ -62,7 +62,8 @@ const UserProfile = () => {
             try {
                 const storedUser = localStorage.getItem("user");
                 if (!storedUser) {
-                    throw new Error("No active session found. Please sign in.");
+                    setError("No active session. Please sign in.");
+                    return;
                 }
 
                 const user = JSON.parse(storedUser);
@@ -104,7 +105,7 @@ const UserProfile = () => {
         };
 
         fetchUserData();
-    }, [navigate]);
+    }, []);
 
     const fetchCartProducts = async (cartIds) => {
         if (!Array.isArray(cartIds) || cartIds.length === 0) {
