@@ -15,8 +15,10 @@ import {
   ShoppingBag,
   Check,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 
+import SpotlightCard from "./motion/SpotlightCard";
 import Reviews from "./random/Reviews";
 import AlertMessage from "./Alert";
 import QuickOrderDrawer from "./QuickOrderDrawer";
@@ -509,24 +511,31 @@ export const ProductDisplay = () => {
               </div>
             </div>
 
-            {/* Product Specifications & Leather Craft Accordion */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D6] shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex flex-col gap-4">
-              <h3 className="text-lg font-bold text-[#0D0C0B] font-[var(--font-display)]">
-                Craftsmanship & Specs
-              </h3>
+            {/* Product Specifications & Leather Craft Card */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D6] shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex flex-col gap-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-[#0D0C0B] font-[var(--font-display)]">
+                  Craftsmanship & Specs
+                </h3>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#9B5A2B] bg-[#9B5A2B]/10 border border-[#9B5A2B]/20 px-2.5 py-1 rounded-full">
+                  Atelier Standards
+                </span>
+              </div>
+
               <p className="text-sm text-[#736E66] leading-relaxed">
                 {product.description ||
                   "Handcrafted from thick, vegetable-tanned full-grain cowhide that breathes and develops a deep, rich patina with every journey. Stitched with bonded nylon thread and edges hand-finished with natural carnauba beeswax."}
               </p>
 
+              {/* Technical Specifications Grid */}
               {product.technicalSpecs && (
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#F0EBE1] text-xs">
+                <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-[#F0EBE1] text-xs">
                   {Object.entries(product.technicalSpecs).map(([key, val]) => (
-                    <div key={key}>
-                      <span className="font-bold text-[#0D0C0B] capitalize block">
+                    <div key={key} className="bg-[#FAF8F5] p-2.5 rounded-xl border border-[#F0EBE1]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C867C] block mb-0.5">
                         {key.replace(/([A-Z])/g, " $1")}
                       </span>
-                      <span className="text-[#736E66]">{val}</span>
+                      <span className="text-[#0D0C0B] font-semibold">{val}</span>
                     </div>
                   ))}
                 </div>
@@ -534,6 +543,52 @@ export const ProductDisplay = () => {
             </div>
           </div>
         </div>
+
+        {/* ── Signature Features & Atelier Engineering Showcase ── */}
+        {product.features?.length > 0 && (
+          <div className="mt-16 pt-12 border-t border-[#E8E2D6]">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#9B5A2B] bg-[#9B5A2B]/10 border border-[#9B5A2B]/20 px-3.5 py-1.5 rounded-full mb-3">
+                <Sparkles className="w-3.5 h-3.5 text-[#C6833E]" />
+                <span>Signature Features</span>
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0D0C0B] font-[var(--font-display)] tracking-tight">
+                Engineered with Purpose, Crafted to Endure
+              </h2>
+              <p className="text-sm text-[#736E66] mt-2">
+                Every detail is refined through artisanal leatherwork, durable structural bonding, and precision brass hardware.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {product.features.map((feature, fIdx) => (
+                <SpotlightCard
+                  key={fIdx}
+                  className="p-5 border border-[#E8E2D6] shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-md transition-all"
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <div className="w-8 h-8 rounded-xl bg-[#FAF8F5] border border-[#E8E2D6] flex items-center justify-center text-[#9B5A2B]">
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                      </div>
+                      <span className="text-[10px] font-extrabold tracking-widest text-[#8C867C]/70 font-mono">
+                        {String(fIdx + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#8C867C] mb-1">
+                        Atelier Detail {fIdx + 1}
+                      </h4>
+                      <p className="text-sm font-semibold text-[#0D0C0B] leading-relaxed">
+                        {feature}
+                      </p>
+                    </div>
+                  </div>
+                </SpotlightCard>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Reviews Section */}
         <div className="mt-16">

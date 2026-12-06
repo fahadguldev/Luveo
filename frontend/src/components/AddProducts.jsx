@@ -243,6 +243,51 @@ const ProductManagement = () => {
             return { ...prev, colors: updatedColors };
         });
     };
+    // Move an existing (saved) image left or right
+    const handleMoveExistingColorImage = (colorIndex, fromIdx, toIdx) => {
+        setFormData(prev => {
+            const updatedColors = [...prev.colors];
+            const col = updatedColors[colorIndex];
+            if (!col || !Array.isArray(col.images)) return prev;
+            if (toIdx < 0 || toIdx >= col.images.length) return prev;
+
+            const reordered = [...col.images];
+            const [moved] = reordered.splice(fromIdx, 1);
+            reordered.splice(toIdx, 0, moved);
+
+            updatedColors[colorIndex] = {
+                ...col,
+                images: reordered,
+            };
+            return { ...prev, colors: updatedColors };
+        });
+    };
+
+    // Move a newly added file preview left or right
+    const handleMoveNewColorFile = (colorIndex, fromIdx, toIdx) => {
+        setFormData(prev => {
+            const updatedColors = [...prev.colors];
+            const col = updatedColors[colorIndex];
+            if (!col || !Array.isArray(col.newFiles)) return prev;
+            if (toIdx < 0 || toIdx >= col.newFiles.length) return prev;
+
+            const reorderedFiles = [...col.newFiles];
+            const [movedFile] = reorderedFiles.splice(fromIdx, 1);
+            reorderedFiles.splice(toIdx, 0, movedFile);
+
+            const reorderedPreviews = [...col.imagePreviews];
+            const [movedPreview] = reorderedPreviews.splice(fromIdx, 1);
+            reorderedPreviews.splice(toIdx, 0, movedPreview);
+
+            updatedColors[colorIndex] = {
+                ...col,
+                newFiles: reorderedFiles,
+                imagePreviews: reorderedPreviews,
+            };
+            return { ...prev, colors: updatedColors };
+        });
+    };
+
 
     // Handle feature related functions
     const addFeature = () => {
@@ -717,47 +762,179 @@ const ProductManagement = () => {
 
                                     {/* Existing images (edit mode) */}
                                     {color.images.length > 0 && (
-                                        <div className="grid grid-cols-3 md:grid-cols-5 gap-2 mb-2">
-                                            {color.images.map((url, imgIdx) => (
-                                                <div key={imgIdx} className="relative">
-                                                    <img
-                                                        src={url}
-                                                        alt={`${color.name} ${imgIdx + 1}`}
-                                                        className="h-24 w-full object-cover rounded-md"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleRemoveExistingColorImage(index, url)}
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600"
+                                        <div className="space-y-1.5 mb-3">
+                                            <div className="flex items-center justify-between text-xs text-gray-500">
+                                                <span className="font-semibold text-gray-700">Saved Images ({color.images.length})</span>
+                                                <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium">
+                                                    Drag cards or use ◀ ▶ arrows to set image sequence (#1 is Main Cover)
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                                {color.images.map((url, imgIdx) => (
+                                                    <div
+                                                        key={url + imgIdx}
+                                                        draggable
+                                                        onDragStart={(e) => {
+                                                            e.dataTransfer.setData("text/plain", JSON.stringify({ type: "existing", index: imgIdx }));
+                                                        }}
+                                                        onDragOver={(e) => e.preventDefault()}
+                                                        onDrop={(e) => {
+                                                            e.preventDefault();
+                                                            try {
+                                                                const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                                                                if (data.type === "existing" && data.index !== imgIdx) {
+                                                                    handleMoveExistingColorImage(index, data.index, imgIdx);
+                                                                }
+                                                            } catch {}
+                                                        }}
+                                                        className="group relative rounded-xl overflow-hidden border-2 border-stone-200 hover:border-amber-500 bg-white shadow-xs transition-all cursor-grab active:cursor-grabbing select-none"
                                                     >
-                                                        ×
-                                                    </button>
-                                                    <p className="text-xs text-gray-400 mt-0.5 truncate">saved</p>
-                                                </div>
-                                            ))}
+                                                        <div className="h-28 w-full bg-stone-100 flex items-center justify-center overflow-hidden">
+                                                            <img
+                                                                src={url}
+                                                                alt={`${color.name} ${imgIdx + 1}`}
+                                                                className="h-full w-full object-cover pointer-events-none"
+                                                            />
+                                                        </div>
+
+                                                        {/* Sequence Badge */}
+                                                        <span className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[10px] font-bold shadow-xs ${
+                                                            imgIdx === 0
+                                                                ? "bg-amber-600 text-white"
+                                                                : "bg-black/75 text-white"
+                                                        }`}>
+                                                            #{imgIdx + 1} {imgIdx === 0 ? "★ Cover" : ""}
+                                                        </span>
+
+                                                        {/* Control Bar: Move Left, Move Right, Delete */}
+                                                        <div className="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between gap-1 z-10">
+                                                            <div className="flex items-center gap-0.5 bg-black/80 backdrop-blur-xs rounded-md p-0.5 shadow-sm">
+                                                                {imgIdx > 0 ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleMoveExistingColorImage(index, imgIdx, imgIdx - 1)}
+                                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[11px] font-bold cursor-pointer"
+                                                                        title="Move Earlier in Sequence"
+                                                                    >
+                                                                        ◀
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="px-1.5 py-0.5 text-gray-500 text-[11px]">◀</span>
+                                                                )}
+                                                                {imgIdx < color.images.length - 1 ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleMoveExistingColorImage(index, imgIdx, imgIdx + 1)}
+                                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[11px] font-bold cursor-pointer"
+                                                                        title="Move Later in Sequence"
+                                                                    >
+                                                                        ▶
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="px-1.5 py-0.5 text-gray-500 text-[11px]">▶</span>
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveExistingColorImage(index, url)}
+                                                                className="bg-red-500 hover:bg-red-600 text-white rounded-md px-2 py-0.5 text-[11px] font-bold shadow-xs cursor-pointer"
+                                                                title="Delete Image"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
 
                                     {/* New file previews */}
                                     {color.imagePreviews.length > 0 && (
-                                        <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-                                            {color.imagePreviews.map((src, fileIdx) => (
-                                                <div key={fileIdx} className="relative">
-                                                    <img
-                                                        src={src}
-                                                        alt={`preview ${fileIdx + 1}`}
-                                                        className="h-24 w-full object-cover rounded-md"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleRemoveNewColorFile(index, fileIdx)}
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600"
+                                        <div className="space-y-1.5 mt-3">
+                                            <div className="flex items-center justify-between text-xs text-gray-500">
+                                                <span className="font-semibold text-gray-700">Newly Selected Images ({color.imagePreviews.length})</span>
+                                                <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium">
+                                                    Drag cards or use ◀ ▶ to sequence before upload (#1 will upload as Cover)
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                                {color.imagePreviews.map((src, fileIdx) => (
+                                                    <div
+                                                        key={src + fileIdx}
+                                                        draggable
+                                                        onDragStart={(e) => {
+                                                            e.dataTransfer.setData("text/plain", JSON.stringify({ type: "new", index: fileIdx }));
+                                                        }}
+                                                        onDragOver={(e) => e.preventDefault()}
+                                                        onDrop={(e) => {
+                                                            e.preventDefault();
+                                                            try {
+                                                                const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                                                                if (data.type === "new" && data.index !== fileIdx) {
+                                                                    handleMoveNewColorFile(index, data.index, fileIdx);
+                                                                }
+                                                            } catch {}
+                                                        }}
+                                                        className="group relative rounded-xl overflow-hidden border-2 border-dashed border-amber-400 hover:border-amber-600 bg-amber-50/40 shadow-xs transition-all cursor-grab active:cursor-grabbing select-none"
                                                     >
-                                                        ×
-                                                    </button>
-                                                    <p className="text-xs text-gray-400 mt-0.5 truncate">{color.newFiles[fileIdx]?.name}</p>
-                                                </div>
-                                            ))}
+                                                        <div className="h-28 w-full bg-amber-50 flex items-center justify-center overflow-hidden">
+                                                            <img
+                                                                src={src}
+                                                                alt={`preview ${fileIdx + 1}`}
+                                                                className="h-full w-full object-cover pointer-events-none"
+                                                            />
+                                                        </div>
+
+                                                        {/* Sequence Badge */}
+                                                        <span className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[10px] font-bold shadow-xs ${
+                                                            fileIdx === 0 && color.images.length === 0
+                                                                ? "bg-amber-600 text-white"
+                                                                : "bg-black/75 text-white"
+                                                        }`}>
+                                                            #{color.images.length + fileIdx + 1} {fileIdx === 0 && color.images.length === 0 ? "★ Cover" : ""}
+                                                        </span>
+
+                                                        {/* Control Bar: Move Left, Move Right, Delete */}
+                                                        <div className="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between gap-1 z-10">
+                                                            <div className="flex items-center gap-0.5 bg-black/80 backdrop-blur-xs rounded-md p-0.5 shadow-sm">
+                                                                {fileIdx > 0 ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleMoveNewColorFile(index, fileIdx, fileIdx - 1)}
+                                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[11px] font-bold cursor-pointer"
+                                                                        title="Move Earlier in Sequence"
+                                                                    >
+                                                                        ◀
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="px-1.5 py-0.5 text-gray-500 text-[11px]">◀</span>
+                                                                )}
+                                                                {fileIdx < color.imagePreviews.length - 1 ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleMoveNewColorFile(index, fileIdx, fileIdx + 1)}
+                                                                        className="px-1.5 py-0.5 text-white hover:bg-white/25 rounded text-[11px] font-bold cursor-pointer"
+                                                                        title="Move Later in Sequence"
+                                                                    >
+                                                                        ▶
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="px-1.5 py-0.5 text-gray-500 text-[11px]">▶</span>
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveNewColorFile(index, fileIdx)}
+                                                                className="bg-red-500 hover:bg-red-600 text-white rounded-md px-2 py-0.5 text-[11px] font-bold shadow-xs cursor-pointer"
+                                                                title="Delete Preview"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
 
